@@ -1,0 +1,474 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>일본어 완전 초보 - 인사/여행</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .container {
+            background: white;
+            border-radius: 20px;
+            padding: 30px;
+            max-width: 500px;
+            width: 100%;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        .header h1 {
+            font-size: 28px;
+            color: #333;
+            margin-bottom: 10px;
+        }
+
+        .progress {
+            font-size: 18px;
+            color: #666;
+            margin-bottom: 20px;
+        }
+
+        .mode-toggle {
+            display: flex;
+            justify-content: center;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        .mode-btn {
+            padding: 10px 20px;
+            border: 2px solid #667eea;
+            background: white;
+            color: #667eea;
+            border-radius: 25px;
+            font-size: 16px;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .mode-btn.active {
+            background: #667eea;
+            color: white;
+        }
+
+        .phrase-display {
+            text-align: center;
+            margin: 40px 0;
+            min-height: 200px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+        }
+
+        .kana {
+            font-size: 48px;
+            color: #333;
+            margin-bottom: 15px;
+            font-weight: 500;
+        }
+
+        .romaji {
+            font-size: 24px;
+            color: #666;
+            margin-bottom: 20px;
+            font-style: italic;
+        }
+
+        .meaning {
+            font-size: 22px;
+            color: #667eea;
+            margin-top: 15px;
+            padding: 15px;
+            background: #f0f4ff;
+            border-radius: 10px;
+            display: none;
+        }
+
+        .meaning.show {
+            display: block;
+        }
+
+        .example {
+            font-size: 20px;
+            color: #888;
+            margin-top: 10px;
+            font-style: italic;
+        }
+
+        .example-meaning {
+            font-size: 18px;
+            color: #667eea;
+            margin-top: 5px;
+        }
+
+        .buttons {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            margin-top: 30px;
+        }
+
+        .btn {
+            padding: 20px;
+            border: none;
+            border-radius: 15px;
+            font-size: 20px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
+        }
+
+        .btn:active {
+            transform: scale(0.98);
+        }
+
+        .btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .btn-play {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .btn-know {
+            background: #4caf50;
+            color: white;
+        }
+
+        .btn-dont-know {
+            background: #f44336;
+            color: white;
+        }
+
+        .voice-warning {
+            text-align: center;
+            font-size: 14px;
+            color: #ff9800;
+            margin-top: 10px;
+            display: none;
+        }
+
+        .voice-warning.show {
+            display: block;
+        }
+
+        @media (max-width: 480px) {
+            .container {
+                padding: 20px;
+            }
+
+            .kana {
+                font-size: 40px;
+            }
+
+            .romaji {
+                font-size: 20px;
+            }
+
+            .btn {
+                padding: 18px;
+                font-size: 18px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>일본어 완전 초보</h1>
+            <div class="progress" id="progress">1 / 60</div>
+            <div class="mode-toggle">
+                <button class="mode-btn active" id="orderMode">순서 모드</button>
+                <button class="mode-btn" id="randomMode">랜덤 모드</button>
+            </div>
+        </div>
+
+        <div class="phrase-display">
+            <div class="kana" id="kana"></div>
+            <div class="romaji" id="romaji"></div>
+            <div class="meaning" id="meaning"></div>
+            <div class="example" id="example"></div>
+            <div class="example-meaning" id="exampleMeaning"></div>
+        </div>
+
+        <div class="voice-warning" id="voiceWarning"></div>
+
+        <div class="buttons">
+            <button class="btn btn-play" id="playBtn">🔊 재생</button>
+            <button class="btn btn-know" id="knowBtn">안다</button>
+            <button class="btn btn-dont-know" id="dontKnowBtn">모른다</button>
+        </div>
+    </div>
+
+    <script>
+        // 학습 데이터
+        const phrases = [
+            { kana: 'おはよう', romaji: 'ohayou', meaning: '안녕하세요 (아침)', example: 'おはようございます。', exampleRomaji: 'ohayou gozaimasu', exampleMeaning: '안녕하세요 (정중한 아침 인사)', category: '인사' },
+            { kana: 'こんにちは', romaji: 'konnichiwa', meaning: '안녕하세요 (낮)', example: 'こんにちは、元気ですか？', exampleRomaji: 'konnichiwa, genki desu ka?', exampleMeaning: '안녕하세요, 잘 지내세요?', category: '인사' },
+            { kana: 'こんばんは', romaji: 'konbanwa', meaning: '안녕하세요 (저녁)', example: 'こんばんは。', exampleRomaji: 'konbanwa', exampleMeaning: '안녕하세요 (저녁)', category: '인사' },
+            { kana: 'ありがとう', romaji: 'arigatou', meaning: '고마워요', example: 'ありがとうございます。', exampleRomaji: 'arigatou gozaimasu', exampleMeaning: '감사합니다', category: '감사' },
+            { kana: 'すみません', romaji: 'sumimasen', meaning: '죄송합니다 / 실례합니다', example: 'すみません、トイレはどこですか？', exampleRomaji: 'sumimasen, toire wa doko desu ka?', exampleMeaning: '실례합니다, 화장실은 어디에 있나요?', category: '사과' },
+            { kana: 'ごめんなさい', romaji: 'gomennasai', meaning: '미안합니다', example: 'ごめんなさい。', exampleRomaji: 'gomennasai', exampleMeaning: '미안합니다', category: '사과' },
+            { kana: 'はい', romaji: 'hai', meaning: '네', example: 'はい、そうです。', exampleRomaji: 'hai, sou desu', exampleMeaning: '네, 맞습니다', category: '인사' },
+            { kana: 'いいえ', romaji: 'iie', meaning: '아니요', example: 'いいえ、違います。', exampleRomaji: 'iie, chigaimasu', exampleMeaning: '아니요, 아닙니다', category: '인사' },
+            { kana: 'お願いします', romaji: 'onegaishimasu', meaning: '부탁합니다', example: 'お願いします。', exampleRomaji: 'onegaishimasu', exampleMeaning: '부탁합니다', category: '인사' },
+            { kana: 'いただきます', romaji: 'itadakimasu', meaning: '잘 먹겠습니다', example: 'いただきます。', exampleRomaji: 'itadakimasu', exampleMeaning: '잘 먹겠습니다', category: '식당' },
+            { kana: 'ごちそうさまでした', romaji: 'gochisousama deshita', meaning: '잘 먹었습니다', example: 'ごちそうさまでした。', exampleRomaji: 'gochisousama deshita', exampleMeaning: '잘 먹었습니다', category: '식당' },
+            { kana: 'メニュー', romaji: 'menyuu', meaning: '메뉴', example: 'メニューを見せてください。', exampleRomaji: 'menyuu wo misete kudasai', exampleMeaning: '메뉴를 보여주세요', category: '식당' },
+            { kana: '注文', romaji: 'chuumon', meaning: '주문', example: '注文をお願いします。', exampleRomaji: 'chuumon wo onegaishimasu', exampleMeaning: '주문 부탁드립니다', category: '식당' },
+            { kana: 'お水', romaji: 'omizu', meaning: '물', example: 'お水をください。', exampleRomaji: 'omizu wo kudasai', exampleMeaning: '물 주세요', category: '식당' },
+            { kana: 'お会計', romaji: 'okaikei', meaning: '계산', example: 'お会計お願いします。', exampleRomaji: 'okaikei onegaishimasu', exampleMeaning: '계산 부탁드립니다', category: '식당' },
+            { kana: 'いくら', romaji: 'ikura', meaning: '얼마예요?', example: 'これはいくらですか？', exampleRomaji: 'kore wa ikura desu ka?', exampleMeaning: '이것은 얼마예요?', category: '쇼핑' },
+            { kana: 'これをください', romaji: 'kore wo kudasai', meaning: '이것 주세요', example: 'これをください。', exampleRomaji: 'kore wo kudasai', exampleMeaning: '이것 주세요', category: '쇼핑' },
+            { kana: '試着', romaji: 'shichaku', meaning: '착용해보기', example: '試着してもいいですか？', exampleRomaji: 'shichaku shite mo ii desu ka?', exampleMeaning: '착용해봐도 될까요?', category: '쇼핑' },
+            { kana: 'どこ', romaji: 'doko', meaning: '어디', example: 'トイレはどこですか？', exampleRomaji: 'toire wa doko desu ka?', exampleMeaning: '화장실은 어디에 있나요?', category: '길찾기' },
+            { kana: '右', romaji: 'migi', meaning: '오른쪽', example: '右に曲がってください。', exampleRomaji: 'migi ni magatte kudasai', exampleMeaning: '오른쪽으로 돌아주세요', category: '길찾기' },
+            { kana: '左', romaji: 'hidari', meaning: '왼쪽', example: '左に曲がってください。', exampleRomaji: 'hidari ni magatte kudasai', exampleMeaning: '왼쪽으로 돌아주세요', category: '길찾기' },
+            { kana: 'まっすぐ', romaji: 'massugu', meaning: '똑바로', example: 'まっすぐ行ってください。', exampleRomaji: 'massugu itte kudasai', exampleMeaning: '똑바로 가주세요', category: '길찾기' },
+            { kana: '駅', romaji: 'eki', meaning: '역', example: '駅はどこですか？', exampleRomaji: 'eki wa doko desu ka?', exampleMeaning: '역은 어디에 있나요?', category: '길찾기' },
+            { kana: 'チェックイン', romaji: 'chekkuin', meaning: '체크인', example: 'チェックインお願いします。', exampleRomaji: 'chekkuin onegaishimasu', exampleMeaning: '체크인 부탁드립니다', category: '호텔' },
+            { kana: 'チェックアウト', romaji: 'chekkuauto', meaning: '체크아웃', example: 'チェックアウトは何時ですか？', exampleRomaji: 'chekkuauto wa nanji desu ka?', exampleMeaning: '체크아웃은 몇 시인가요?', category: '호텔' },
+            { kana: '鍵', romaji: 'kagi', meaning: '열쇠', example: '鍵をください。', exampleRomaji: 'kagi wo kudasai', exampleMeaning: '열쇠 주세요', category: '호텔' },
+            { kana: '助けて', romaji: 'tasukete', meaning: '도와주세요', example: '助けてください！', exampleRomaji: 'tasukete kudasai!', exampleMeaning: '도와주세요!', category: '긴급' },
+            { kana: '病院', romaji: 'byouin', meaning: '병원', example: '病院はどこですか？', exampleRomaji: 'byouin wa doko desu ka?', exampleMeaning: '병원은 어디에 있나요?', category: '긴급' },
+            { kana: '痛い', romaji: 'itai', meaning: '아파요', example: '頭が痛いです。', exampleRomaji: 'atama ga itai desu', exampleMeaning: '머리가 아파요', category: '긴급' },
+            { kana: '分かりません', romaji: 'wakarimasen', meaning: '모르겠어요', example: '分かりません。', exampleRomaji: 'wakarimasen', exampleMeaning: '모르겠어요', category: '인사' },
+            { kana: '英語', romaji: 'eigo', meaning: '영어', example: '英語が話せますか？', exampleRomaji: 'eigo ga hanasemasu ka?', exampleMeaning: '영어를 할 수 있나요?', category: '인사' },
+            { kana: '名前', romaji: 'namae', meaning: '이름', example: '私の名前は田中です。', exampleRomaji: 'watashi no namae wa tanaka desu', exampleMeaning: '제 이름은 다나카입니다', category: '인사' },
+            { kana: 'はじめまして', romaji: 'hajimemashite', meaning: '처음 뵙겠습니다', example: 'はじめまして、よろしくお願いします。', exampleRomaji: 'hajimemashite, yoroshiku onegaishimasu', exampleMeaning: '처음 뵙겠습니다, 잘 부탁드립니다', category: '인사' },
+            { kana: 'さようなら', romaji: 'sayounara', meaning: '안녕히 가세요', example: 'さようなら。', exampleRomaji: 'sayounara', exampleMeaning: '안녕히 가세요', category: '인사' },
+            { kana: 'またね', romaji: 'matane', meaning: '나중에 봐요', example: 'またね！', exampleRomaji: 'matane!', exampleMeaning: '나중에 봐요!', category: '인사' },
+            { kana: '元気', romaji: 'genki', meaning: '건강한 / 잘 지내는', example: '元気ですか？', exampleRomaji: 'genki desu ka?', exampleMeaning: '잘 지내세요?', category: '인사' },
+            { kana: 'お疲れ様', romaji: 'otsukaresama', meaning: '수고하셨습니다', example: 'お疲れ様でした。', exampleRomaji: 'otsukaresama deshita', exampleMeaning: '수고하셨습니다', category: '인사' },
+            { kana: 'どういたしまして', romaji: 'douitashimashite', meaning: '천만에요', example: 'どういたしまして。', exampleRomaji: 'douitashimashite', exampleMeaning: '천만에요', category: '감사' },
+            { kana: '美味しい', romaji: 'oishii', meaning: '맛있어요', example: 'とても美味しいです。', exampleRomaji: 'totemo oishii desu', exampleMeaning: '정말 맛있어요', category: '식당' },
+            { kana: 'お腹が空いた', romaji: 'onaka ga suita', meaning: '배가 고파요', example: 'お腹が空きました。', exampleRomaji: 'onaka ga sukimashita', exampleMeaning: '배가 고팠어요', category: '식당' },
+            { kana: 'お腹がいっぱい', romaji: 'onaka ga ippai', meaning: '배가 부르다', example: 'お腹がいっぱいです。', exampleRomaji: 'onaka ga ippai desu', exampleMeaning: '배가 부릅니다', category: '식당' },
+            { kana: 'お箸', romaji: 'ohashi', meaning: '젓가락', example: 'お箸をください。', exampleRomaji: 'ohashi wo kudasai', exampleMeaning: '젓가락 주세요', category: '식당' },
+            { kana: 'お茶', romaji: 'ocha', meaning: '차', example: 'お茶をください。', exampleRomaji: 'ocha wo kudasai', exampleMeaning: '차 주세요', category: '식당' },
+            { kana: 'コーヒー', romaji: 'koohii', meaning: '커피', example: 'コーヒーをください。', exampleRomaji: 'koohii wo kudasai', exampleMeaning: '커피 주세요', category: '식당' },
+            { kana: 'ビール', romaji: 'biiru', meaning: '맥주', example: 'ビールをください。', exampleRomaji: 'biiru wo kudasai', exampleMeaning: '맥주 주세요', category: '식당' },
+            { kana: 'おいしい', romaji: 'oishii', meaning: '맛있어요', example: 'これはおいしいです。', exampleRomaji: 'kore wa oishii desu', exampleMeaning: '이것은 맛있어요', category: '식당' },
+            { kana: '高い', romaji: 'takai', meaning: '비싸요', example: 'これは高いです。', exampleRomaji: 'kore wa takai desu', exampleMeaning: '이것은 비싸요', category: '쇼핑' },
+            { kana: '安い', romaji: 'yasui', meaning: '싸요', example: 'これは安いです。', exampleRomaji: 'kore wa yasui desu', exampleMeaning: '이것은 싸요', category: '쇼핑' },
+            { kana: 'カード', romaji: 'kaado', meaning: '카드', example: 'カードで払えますか？', exampleRomaji: 'kaado de haraemasu ka?', exampleMeaning: '카드로 결제할 수 있나요?', category: '쇼핑' },
+            { kana: '現金', romaji: 'genkin', meaning: '현금', example: '現金で払います。', exampleRomaji: 'genkin de haraimasu', exampleMeaning: '현금으로 결제합니다', category: '쇼핑' },
+            { kana: 'レシート', romaji: 'reshiito', meaning: '영수증', example: 'レシートをください。', exampleRomaji: 'reshiito wo kudasai', exampleMeaning: '영수증 주세요', category: '쇼핑' },
+            { kana: '近い', romaji: 'chikai', meaning: '가까워요', example: '駅は近いですか？', exampleRomaji: 'eki wa chikai desu ka?', exampleMeaning: '역은 가까운가요?', category: '길찾기' },
+            { kana: '遠い', romaji: 'tooi', meaning: '멀어요', example: '駅は遠いです。', exampleRomaji: 'eki wa tooi desu', exampleMeaning: '역은 멉니다', category: '길찾기' },
+            { kana: '地図', romaji: 'chizu', meaning: '지도', example: '地図を見せてください。', exampleRomaji: 'chizu wo misete kudasai', exampleMeaning: '지도를 보여주세요', category: '길찾기' },
+            { kana: 'バス', romaji: 'basu', meaning: '버스', example: 'バス停はどこですか？', exampleRomaji: 'basu tei wa doko desu ka?', exampleMeaning: '버스 정류장은 어디에 있나요?', category: '길찾기' },
+            { kana: 'タクシー', romaji: 'takushii', meaning: '택시', example: 'タクシーを呼んでください。', exampleRomaji: 'takushii wo yonde kudasai', exampleMeaning: '택시를 불러주세요', category: '길찾기' },
+            { kana: '予約', romaji: 'yoyaku', meaning: '예약', example: '予約があります。', exampleRomaji: 'yoyaku ga arimasu', exampleMeaning: '예약이 있습니다', category: '호텔' },
+            { kana: '部屋', romaji: 'heya', meaning: '방', example: '部屋を見せてください。', exampleRomaji: 'heya wo misete kudasai', exampleMeaning: '방을 보여주세요', category: '호텔' },
+            { kana: 'Wi-Fi', romaji: 'waifai', meaning: '와이파이', example: 'Wi-Fiのパスワードは？', exampleRomaji: 'waifai no pasuwaado wa?', exampleMeaning: '와이파이 비밀번호는?', category: '호텔' },
+            { kana: '火事', romaji: 'kaji', meaning: '화재', example: '火事です！', exampleRomaji: 'kaji desu!', exampleMeaning: '화재입니다!', category: '긴급' },
+            { kana: '警察', romaji: 'keisatsu', meaning: '경찰', example: '警察を呼んでください。', exampleRomaji: 'keisatsu wo yonde kudasai', exampleMeaning: '경찰을 불러주세요', category: '긴급' },
+            { kana: '救急車', romaji: 'kyuukyuu sha', meaning: '구급차', example: '救急車を呼んでください。', exampleRomaji: 'kyuukyuu sha wo yonde kudasai', exampleMeaning: '구급차를 불러주세요', category: '긴급' },
+            { kana: '薬', romaji: 'kusuri', meaning: '약', example: '薬をください。', exampleRomaji: 'kusuri wo kudasai', exampleMeaning: '약 주세요', category: '긴급' }
+        ];
+
+        let currentIndex = 0;
+        let isRandomMode = false;
+        let usedIndices = [];
+        let isPlaying = false;
+        let voice = null;
+
+        // TTS 음성 찾기
+        function findJapaneseVoice() {
+            return new Promise((resolve) => {
+                if (!('speechSynthesis' in window)) {
+                    resolve(null);
+                    return;
+                }
+
+                const voices = speechSynthesis.getVoices();
+                if (voices.length === 0) {
+                    speechSynthesis.onvoiceschanged = () => {
+                        const updatedVoices = speechSynthesis.getVoices();
+                        const jaVoice = updatedVoices.find(v => v.lang.startsWith('ja')) || 
+                                       updatedVoices.find(v => v.lang.includes('ja')) ||
+                                       updatedVoices[0];
+                        resolve(jaVoice);
+                    };
+                } else {
+                    const jaVoice = voices.find(v => v.lang.startsWith('ja')) || 
+                                   voices.find(v => v.lang.includes('ja')) ||
+                                   voices[0];
+                    resolve(jaVoice);
+                }
+            });
+        }
+
+        // 초기화
+        async function init() {
+            voice = await findJapaneseVoice();
+            if (!voice || !voice.lang.startsWith('ja')) {
+                document.getElementById('voiceWarning').textContent = 
+                    '일본어 음성이 감지되지 않았습니다. 기본 음성으로 재생됩니다.';
+                document.getElementById('voiceWarning').classList.add('show');
+            }
+            displayPhrase();
+        }
+
+        // 현재 표현 표시
+        function displayPhrase() {
+            const phrase = phrases[currentIndex];
+            document.getElementById('kana').textContent = phrase.kana;
+            document.getElementById('romaji').textContent = phrase.romaji;
+            document.getElementById('meaning').textContent = phrase.meaning;
+            document.getElementById('meaning').classList.remove('show');
+            document.getElementById('example').textContent = phrase.example;
+            document.getElementById('exampleMeaning').textContent = phrase.exampleMeaning;
+            document.getElementById('exampleMeaning').style.display = 'none';
+            updateProgress();
+        }
+
+        // 진행 상황 업데이트
+        function updateProgress() {
+            document.getElementById('progress').textContent = `${currentIndex + 1} / ${phrases.length}`;
+        }
+
+        // 다음 표현으로 이동
+        function nextPhrase() {
+            if (isRandomMode) {
+                if (usedIndices.length >= phrases.length) {
+                    usedIndices = [];
+                }
+                let nextIndex;
+                do {
+                    nextIndex = Math.floor(Math.random() * phrases.length);
+                } while (usedIndices.includes(nextIndex));
+                usedIndices.push(nextIndex);
+                currentIndex = nextIndex;
+            } else {
+                currentIndex = (currentIndex + 1) % phrases.length;
+            }
+            displayPhrase();
+        }
+
+        // TTS로 읽기
+        function speak(text, times = 1) {
+            return new Promise((resolve) => {
+                if (!('speechSynthesis' in window)) {
+                    resolve();
+                    return;
+                }
+
+                let count = 0;
+                const utterance = new SpeechSynthesisUtterance(text);
+                utterance.lang = voice ? voice.lang : 'ja-JP';
+                utterance.rate = 0.9;
+                if (voice) {
+                    utterance.voice = voice;
+                }
+
+                utterance.onend = () => {
+                    count++;
+                    if (count < times) {
+                        speechSynthesis.speak(utterance);
+                    } else {
+                        resolve();
+                    }
+                };
+
+                utterance.onerror = () => {
+                    resolve();
+                };
+
+                speechSynthesis.speak(utterance);
+            });
+        }
+
+        // 재생 버튼
+        document.getElementById('playBtn').addEventListener('click', async () => {
+            if (isPlaying) return;
+            
+            isPlaying = true;
+            const buttons = document.querySelectorAll('.btn-know, .btn-dont-know');
+            buttons.forEach(btn => btn.disabled = true);
+
+            const phrase = phrases[currentIndex];
+            await speak(phrase.kana, 2);
+            await speak(phrase.example, 1);
+
+            buttons.forEach(btn => btn.disabled = false);
+            isPlaying = false;
+        });
+
+        // 안다 버튼
+        document.getElementById('knowBtn').addEventListener('click', () => {
+            if (isPlaying) return;
+            nextPhrase();
+        });
+
+        // 모른다 버튼
+        document.getElementById('dontKnowBtn').addEventListener('click', async () => {
+            if (isPlaying) return;
+            
+            const meaningEl = document.getElementById('meaning');
+            const exampleMeaningEl = document.getElementById('exampleMeaning');
+            
+            meaningEl.classList.add('show');
+            exampleMeaningEl.style.display = 'block';
+
+            isPlaying = true;
+            const buttons = document.querySelectorAll('.btn-know, .btn-dont-know');
+            buttons.forEach(btn => btn.disabled = true);
+
+            const phrase = phrases[currentIndex];
+            await speak(phrase.kana, 1);
+
+            buttons.forEach(btn => btn.disabled = false);
+            isPlaying = false;
+
+            // 잠시 후 다음으로 이동
+            setTimeout(() => {
+                nextPhrase();
+            }, 1500);
+        });
+
+        // 모드 토글
+        document.getElementById('orderMode').addEventListener('click', () => {
+            isRandomMode = false;
+            usedIndices = [];
+            document.getElementById('orderMode').classList.add('active');
+            document.getElementById('randomMode').classList.remove('active');
+        });
+
+        document.getElementById('randomMode').addEventListener('click', () => {
+            isRandomMode = true;
+            usedIndices = [];
+            document.getElementById('randomMode').classList.add('active');
+            document.getElementById('orderMode').classList.remove('active');
+        });
+
+        // 초기화 실행
+        init();
+    </script>
+</body>
+</html>
